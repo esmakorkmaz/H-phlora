@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="utf-8">
+<title>Vajina İçi 3D Çift Tabakalı Tablet Simülasyonu</title>
+<meta name="claude:search" content="Vajina kanalı içinde üç boyutlu çift tabakalı oval tablet animasyonu. Estriol tabakası 2 saatte hızlı salınır, sarı Lactobacillus matrisi mukoadezif jele dönüşüp mukusa tutunur ve erozyonla bakteri salar; kamera sürükleyerek döndürülür.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf5fb;--fg:#2b2233;--card:#fff;--mut:#6b5f76;--ac:#7c5cbf;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17131c;--fg:#efe9f5;--card:#231d2b;--mut:#a79bb4;--ac:#a98bf0}}
+:root[data-theme="dark"]{--bg:#17131c;--fg:#efe9f5;--card:#231d2b;--mut:#a79bb4;--ac:#a98bf0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0 auto;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:12px;max-width:900px}
+h1{font-size:18px;margin:6px 0 10px}
+#v{position:relative;width:100%;aspect-ratio:4/3;border-radius:12px;overflow:hidden;background:#2a0a14;touch-action:none}
+#v canvas{display:block;width:100%;height:100%}
+.lb{position:absolute;left:0;top:0;font-size:12.5px;font-weight:600;padding:3px 8px;border-radius:8px;white-space:nowrap;pointer-events:none;display:none}
+#lw{background:rgba(255,255,255,.93);color:#4b3a78}#ly{background:rgba(255,236,150,.95);color:#6b5000}#lg{background:rgba(255,214,80,.95);color:#5c4300}#lm{background:rgba(255,225,235,.95);color:#7a1d3a}#ls{background:rgba(255,236,150,.95);color:#6b5000}
+#tc{position:absolute;left:10px;top:10px;background:rgba(0,0,0,.6);color:#fff;padding:4px 10px;border-radius:8px;font-size:13px}
+#hint{position:absolute;right:10px;bottom:8px;color:rgba(255,220,230,.8);font-size:11.5px}
+#cap{margin:10px 0;padding:10px 12px;background:var(--card);border-radius:10px;font-size:14px;min-height:46px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:8px 0}
+button,select{font:inherit;padding:8px 14px;border-radius:10px;border:1px solid var(--mut);background:var(--card);color:var(--fg)}
+button.p{background:var(--ac);color:#fff;border-color:var(--ac)}
+.pill{padding:6px 10px;border-radius:999px;background:var(--card);font-size:13px}
+.w{border:2px solid #b9a8d6}.y{border:2px solid #e0a800}
+canvas#g{width:100%;height:auto;display:block;border-radius:12px;background:var(--card)}
+.leg{font-size:12.5px;color:var(--mut);margin-top:6px}
+</style></head><body>
+<h1>Vajina İçi: Çift Tabakalı Oval Tablet, Mukoadezif Jel ve Erozyonla Salım</h1>
+<div id="v"><div id="tc">t = 0 saat</div>
+<div class="lb" id="lw">Estriol (beyaz) – hızlı salım</div>
+<div class="lb" id="ly">Lactobacillus matrisi (sarı)</div>
+<div class="lb" id="lg">Mukoadezif jel (kanallar + erozyon)</div>
+<div class="lb" id="lm">Mukus – jel yapışma arayüzü</div>
+<div class="lb" id="ls">Salınan Lactobacillus</div>
+<div id="hint">Sürükleyerek döndürün</div></div>
+<div id="cap"></div>
+<div class="row">
+<button class="p" id="pp">Duraklat</button><button id="rp">Baştan oynat</button>
+<select id="sp"><option value="1">1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>
+<span class="pill w" id="eV">Estriol: %0</span><span class="pill y" id="lV">Lactobacillus: %0</span>
+</div>
+<canvas id="g" width="800" height="230"></canvas>
+<div class="leg">Salım eğrileri poster grafiğinden yaklaşık okunmuştur: Estriol 2. saatte %100’e, Lactobacillus 24. saatte yaklaşık %85’e ulaşır. Lactobacillus, hidrate olan mukoadezif jelin içindeki kanallardan ve yüzey erozyonuyla salınır. Zaman ekseni sıkıştırılmıştır (ilk saatler yavaş oynar).</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const el=document.getElementById('v'),TOT=46,S0=6,R=Math.random;
+const HX=[0,.25,.5,1,2,4,8,12,16,20,24],EV=[0,47,65,78,100,100,100,100,100,100,100],LV=[0,2,3,5,8,17,22,48,58,75,85];
+function f(a,h){for(let i=1;i<HX.length;i++)if(h<=HX[i]){const k=(h-HX[i-1])/(HX[i]-HX[i-1]);return a[i-1]+k*(a[i]-a[i-1])}return a[a.length-1]}
+const ease=k=>k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2,lerp=(a,b,k)=>a+(b-a)*k;
+const BG=new THREE.Color(0x2a0a14);
+const rd=new THREE.WebGLRenderer({antialias:true});rd.setPixelRatio(Math.min(devicePixelRatio,2));el.appendChild(rd.domElement);
+const sc=new THREE.Scene();sc.background=BG;sc.fog=new THREE.Fog(0x2a0a14,7,24);
+const cam=new THREE.PerspectiveCamera(45,4/3,.1,60);
+function rs(){const w=el.clientWidth,h=el.clientHeight;rd.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+new ResizeObserver(rs).observe(el);rs();
+sc.add(new THREE.HemisphereLight(0xffb0c0,0x300810,.5));
+const pl=new THREE.PointLight(0xfff1e8,1.5,30,1.3);sc.add(pl);
+const dl=new THREE.DirectionalLight(0xff9fb5,.3);dl.position.set(3,5,6);sc.add(dl);
+// vaginal canal wall (rugae)
+const rug=(x,y)=>{const m=1-Math.exp(-(x*x+y*y)/10);return m*(.35*Math.pow(.5+.5*Math.sin(2.3*x+.6*Math.sin(y*1.1)),2)+.08*Math.sin(5*x+3*y)*Math.sin(3*y))};
+const rr=(x,y)=>4-rug(x,y);
+const wallLy=(x,z)=>4-Math.sqrt(Math.max(.2,Math.pow(rr(x,-z),2)-z*z));
+{const NX=160,NP=80,pos=[],col=[],idx=[];
+ for(let i=0;i<=NX;i++){const x=-14+28*i/NX;for(let j=0;j<=NP;j++){const ph=-1.9+3.8*j/NP,y0=4*Math.sin(ph),r=rr(x,y0),t=Math.min(1,rug(x,y0)/.4),k=.6+.4*t;pos.push(x,r*Math.sin(ph),-r*Math.cos(ph));col.push(.86*k,.4*k,.5*k)}}
+ for(let i=0;i<NX;i++)for(let j=0;j<NP;j++){const a=i*(NP+1)+j,b=a+NP+1;idx.push(a,b,a+1,b,b+1,a+1)}
+ const g0=new THREE.BufferGeometry();g0.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g0.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g0.setIndex(idx);g0.computeVertexNormals();
+ sc.add(new THREE.Mesh(g0,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.25,metalness:.05,side:THREE.DoubleSide,emissive:0x2a0610})));}
+// fluid motes
+const MN=160,mp=new Float32Array(MN*3);for(let i=0;i<MN;i++)mp.set([(R()-.5)*16,(R()-.5)*7,-3.5+R()*5.5],i*3);
+const mg=new THREE.BufferGeometry();mg.setAttribute('position',new THREE.BufferAttribute(mp,3));
+const motes=new THREE.Points(mg,new THREE.PointsMaterial({color:0xffd7e0,size:.045,transparent:true,opacity:.6}));motes.frustumCulled=false;sc.add(motes);
+// local frame on the wall: local y = out of wall, local x = canal axis, local z = -world y
+const F=new THREE.Group();F.position.set(0,0,-4);F.rotation.x=Math.PI/2;sc.add(F);
+function disc(){const r=.12,p=[new THREE.Vector2(0,-.5)];
+ for(let i=0;i<=6;i++){const a=-Math.PI/2+i/6*Math.PI/2;p.push(new THREE.Vector2(1-r+r*Math.cos(a),-.5+r+r*Math.sin(a)))}
+ for(let i=0;i<=6;i++){const a=i/6*Math.PI/2;p.push(new THREE.Vector2(1-r+r*Math.cos(a),.5-r+r*Math.sin(a)))}
+ p.push(new THREE.Vector2(0,.5));return new THREE.LatheGeometry(p,64)}
+const DG=disc(),GG=disc(),GB=GG.attributes.position.array.slice();
+const yM=new THREE.Mesh(DG,new THREE.MeshStandardMaterial({color:0xf0c92a,roughness:.5}));
+const wM=new THREE.Mesh(DG,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.4,emissive:0x222222}));
+const gM=new THREE.Mesh(GG,new THREE.MeshStandardMaterial({color:0xffd23c,transparent:true,opacity:0,roughness:.12,depthWrite:false}));
+const fM=new THREE.Mesh(DG,new THREE.MeshStandardMaterial({color:0xf6c744,transparent:true,opacity:0,roughness:.3,depthWrite:false}));
+const mF=new THREE.Mesh(DG,new THREE.MeshStandardMaterial({color:0xffc9d6,transparent:true,opacity:.3,roughness:.08,depthWrite:false}));
+mF.position.y=.012;mF.scale.set(4.2,.025,2.6);
+F.add(mF,fM,yM,wM,gM);
+function lay(m,cy,w,h){m.position.y=cy;m.scale.set(1.6*w,h,w)}
+// mucoadhesive strands (polymer-mucin chains)
+const NS=130,sm=new THREE.InstancedMesh(new THREE.CylinderGeometry(.02,.02,1,4),new THREE.MeshBasicMaterial({color:0xffeef3,transparent:true,opacity:0}),NS);
+const sd=[];for(let i=0;i<NS;i++){const a=R()*6.283,r=Math.sqrt(R())*1.02;sd.push({u:r*Math.cos(a),v:r*Math.sin(a),tx:(R()-.5)*.5,tz:(R()-.5)*.5})}
+sm.frustumCulled=false;F.add(sm);
+// applicator
+const am=new THREE.MeshStandardMaterial({color:0x4aa3cf,transparent:true,opacity:.28,side:THREE.DoubleSide,depthWrite:false});
+const sol=new THREE.MeshStandardMaterial({color:0x2f78a0,roughness:.4,transparent:true});
+const app=new THREE.Group();
+const tube=new THREE.Mesh(new THREE.CylinderGeometry(1.9,1.9,6,40,1,true),am);tube.position.y=3;
+const rim=new THREE.Mesh(new THREE.TorusGeometry(1.9,.07,12,48),sol);rim.rotation.x=Math.PI/2;
+const fl=new THREE.Mesh(new THREE.CylinderGeometry(2.4,2.4,.15,40),sol);fl.position.y=6;
+app.add(tube,rim,fl);F.add(app);
+const rod=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,6,16),sol),head=new THREE.Mesh(new THREE.CylinderGeometry(1.7,1.7,.2,40),sol);F.add(rod,head);
+// estriol granules
+const NW=500,wI=new THREE.InstancedMesh(new THREE.SphereGeometry(1,8,6),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x666666}),NW);wI.frustumCulled=false;F.add(wI);
+const W=[];for(let i=0;i<NW;i++)W.push({l:0});let wi=0;
+// gel fragments (erosion)
+const NF=170,fI=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0xffd23c,transparent:true,opacity:.6,roughness:.2}),NF);fI.frustumCulled=false;F.add(fI);
+const FR=[];for(let i=0;i<NF;i++)FR.push({l:0});let fi=0;
+// bacteria
+const NB=460,bg2=new THREE.SphereGeometry(1,12,9);bg2.scale(.17,.07,.07);
+const bm=new THREE.InstancedMesh(bg2,new THREE.MeshStandardMaterial({color:0xfff0a8,emissive:0xb88a14,emissiveIntensity:.55,roughness:.3}),NB);bm.count=0;bm.frustumCulled=false;F.add(bm);
+let B=[],inited=false;const du=new THREE.Object3D();
+const NC=16,CH=[];for(let c=0;c<NC;c++){const a=c/NC*6.283+R()*.3,r0=.12+R()*.25,top=R()<.35,ny0=.25+R()*.3;
+ const e=top?{x:.5*Math.cos(a)*(.5+R()*.5),y:1,z:.5*Math.sin(a)*(.5+R()*.5)}:{x:Math.cos(a),y:.3+R()*.55,z:Math.sin(a)};
+ const s={x:r0*Math.cos(a),y:ny0,z:r0*Math.sin(a)},P=[s];for(let k=1;k<4;k++){const t=k/3;P.push({x:lerp(s.x,e.x,t)+(k<3?(R()-.5)*.18:0),y:lerp(s.y,e.y,t)+(k<3?(R()-.5)*.15:0),z:lerp(s.z,e.z,t)+(k<3?(R()-.5)*.18:0)})}CH.push({P,top,a})}
+const cI=new THREE.InstancedMesh(new THREE.CylinderGeometry(1,1,1,8),new THREE.MeshStandardMaterial({color:0x8a5400,transparent:true,opacity:0,roughness:.6,depthWrite:false}),NC*3);cI.frustumCulled=false;F.add(cI);
+const mI=new THREE.InstancedMesh(new THREE.SphereGeometry(1,10,8),new THREE.MeshStandardMaterial({color:0x5a3500,transparent:true,opacity:0,roughness:.7}),NC);mI.frustumCulled=false;F.add(mI);
+const nl=(n,wG,hY,gb)=>new THREE.Vector3(n.x*1.6*wG*.95,gb+.05+n.y*Math.max(.05,hY-.1),n.z*wG*.95);
+let T=0,play=true,sp=1,aE=0,aL=0,pE=0,pLv=0,last=performance.now(),uTh=0,uPh=0,drag=null;
+function reset(){inited=false;T=0;aE=aL=pE=pLv=0;B=[];bm.count=0;W.forEach(o=>o.l=0);FR.forEach(o=>o.l=0)}
+rd.domElement.addEventListener('pointerdown',e=>{drag=[e.clientX,e.clientY];rd.domElement.setPointerCapture(e.pointerId)});
+rd.domElement.addEventListener('pointermove',e=>{if(!drag)return;uTh-=(e.clientX-drag[0])*.008;uPh+=(e.clientY-drag[1])*.006;drag=[e.clientX,e.clientY]});
+rd.domElement.addEventListener('pointerup',()=>drag=null);
+const L_=id=>document.getElementById(id),lw=L_('lw'),ly=L_('ly'),lg=L_('lg'),lm=L_('lm'),ls=L_('ls');
+function lab(d,v,show,left){if(!show){d.style.display='none';return}const p=F.localToWorld(v.clone()).project(cam);d.style.display='block';d.style.left=((p.x*.5+.5)*el.clientWidth+(left?-8:8))+'px';d.style.top=((-p.y*.5+.5)*el.clientHeight)+'px';d.style.transform=left?'translate(-100%,-50%)':'translateY(-50%)'}
+const V=(a,b,c)=>new THREE.Vector3(a,b,c);
+function frame(now){
+ const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(play)T=Math.min(TOT,T+dt*sp);
+ const run=play;
+ let tipY=12,yb=.02,fade=1;
+ if(T<2.5){tipY=8-7.3*ease(T/2.5);yb=tipY+.05}
+ else if(T<4.5){tipY=.7;yb=lerp(.75,.02,ease((T-2.5)/2))}
+ else if(T<6.2){const k=ease((T-4.5)/1.7);tipY=lerp(.7,10,k);fade=1-k}
+ let h=0,E=0,L=0;
+ if(T>=S0){const p=(T-S0)/(TOT-S0);h=24*p*p;E=f(EV,h);L=f(LV,h)}
+ if(run&&T>=S0){aE+=(E-pE)*8;aL+=(L-pLv)*5;pE=E;pLv=L}
+ const remW=1-E/100,remL=1-L/88,hyd=Math.min(1,h/1),cf=remL*(1-.85*Math.min(1,h/8));
+ const gb=yb+.18*Math.min(1,hyd*3);
+ const wG=(.3+.7*Math.sqrt(remL))*(1+.4*hyd),hY=.5*(.3+.7*remL)*(1+1.4*hyd);
+ const hC=.5*(.3+.7*cf),wC=(.3+.7*Math.sqrt(cf))*.96;
+ const hW=.45*(.15+.85*remW),wW=.25+.75*Math.sqrt(remW);
+ const yc=gb+hC/2,wc=gb+hY+hW/2,wTop=gb+hY+hW;
+ yM.visible=cf>.03&&remL>.03;lay(yM,yc,wC,hC);
+ wM.visible=remW>.02;lay(wM,wc,wW,hW);
+ const gOn=T>=S0&&remL>.03;gM.visible=fM.visible=sm.visible=gOn;
+ gM.material.opacity=.34*Math.min(1,hyd*2.5);lay(gM,gb+hY/2,wG,hY);
+ if(gOn){const amp=.2*Math.min(1,L/30),pa=GG.attributes.position;for(let i=0;i<pa.count;i++){const bx=GB[i*3],by=GB[i*3+1],bz=GB[i*3+2],w=Math.max(0,by+.5),n=Math.sin(bx*6+T*.5)*Math.cos(bz*7-T*.4)*Math.sin(by*9+bx*3),s=1+amp*n*(.2+.8*w);pa.setXYZ(i,bx*s,by,bz*s)}pa.needsUpdate=true;GG.computeVertexNormals()}
+ fM.material.opacity=.55*Math.min(1,hyd*2);fM.position.y=.06;fM.scale.set(1.6*wG*1.18,.1,wG*1.18);
+ sm.material.opacity=.85*Math.min(1,hyd*2)*Math.min(1,remL*3);
+ {const hh=gb-.03;for(let i=0;i<NS;i++){const s=sd[i];du.position.set(s.u*1.6*wG*1.05,.03+hh/2+.02*Math.sin(T*3+i),s.v*wG*1.05);du.rotation.set(s.tz,0,s.tx);du.scale.set(1,Math.max(.05,hh),1);du.updateMatrix();sm.setMatrixAt(i,du.matrix)}sm.instanceMatrix.needsUpdate=true}
+ {const op=.7*Math.min(1,Math.max(0,(hyd-.3)/.5))*(gOn?1:0),rad=.025+.05*Math.min(1,L/60);cI.material.opacity=mI.material.opacity=op;cI.visible=mI.visible=gOn&&op>0;
+  if(cI.visible){const Yv=new THREE.Vector3(0,1,0);CH.forEach((ch,c)=>{for(let k=0;k<3;k++){const p=nl(ch.P[k],wG,hY,gb),q=nl(ch.P[k+1],wG,hY,gb),d=q.clone().sub(p),len=d.length()+.001;du.position.copy(p).add(q).multiplyScalar(.5);du.quaternion.setFromUnitVectors(Yv,d.normalize());du.scale.set(rad*(1+k*.35),len,rad*(1+k*.35));du.updateMatrix();cI.setMatrixAt(c*3+k,du.matrix)}
+   const e=nl(ch.P[3],wG,hY,gb);du.position.copy(e);du.quaternion.identity();du.scale.set(rad*2.2,rad*1.1,rad*2.2);du.updateMatrix();mI.setMatrixAt(c,du.matrix)});cI.instanceMatrix.needsUpdate=mI.instanceMatrix.needsUpdate=true}}
+ // estriol granules
+ while(aE>=1){aE--;if(remW>.02){const a=R()*6.283,r=Math.sqrt(R())*wW,o=W[wi++%NW];o.x=1.6*r*Math.cos(a);o.y=wTop+.02+R()*.05;o.z=r*Math.sin(a);o.vx=Math.cos(a)*(.2+R()*.8);o.vz=Math.sin(a)*(.2+R()*.8);o.vy=.2+R()*.9;o.l=1;o.s=.045+R()*.06}}
+ if(remW<=.02)aE=0;
+ // embedded bacteria
+ if(T>=S0&&!inited){inited=true;B=[];for(let i=0;i<450;i++){const a=R()*6.283,r=Math.sqrt(R())*.92;B.push({nx:r*Math.cos(a),nz:r*Math.sin(a),ny:R(),x:0,y:0,z:0,vx:0,vy:0,vz:0,rx:R()*6,ry:R()*6.28,rz:R()*6,wx:(R()-.5)*3,wy:(R()-.5)*3,wz:(R()-.5)*3,fr:0,st:2})}}
+ while(aL>=1){aL--;let bi=-1;const em=B.filter(b=>b.st==2);if(em.length){bi=B.indexOf(em[Math.floor(R()*em.length)])}
+  if(bi>=0){const b=B[bi];b.st=3;b.u=0;b.n0={x:b.nx,y:b.ny,z:b.nz};let bd=9,bc=0;CH.forEach((ch,c)=>{const d=Math.hypot(ch.P[0].x-b.nx,ch.P[0].y-b.ny,ch.P[0].z-b.nz);if(d<bd){bd=d;bc=c}});b.c=bc;
+   }}
+ if(run){
+  for(const o of W)if(o.l>0){o.l-=dt/2.2;o.vx+=(R()-.5)*3*dt;o.vy+=(R()-.5)*3*dt;o.vz+=(R()-.5)*3*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt}
+  for(const o of FR)if(o.l>0){o.l-=dt/2.6;o.vx+=(R()-.5)*1.5*dt;o.vy+=(R()-.5)*1.5*dt;o.vz+=(R()-.5)*1.5*dt;o.x+=o.vx*dt;o.y+=o.vy*dt;o.z+=o.vz*dt}
+  for(const b of B){
+   if(b.st==2){const k=dt*.05;b.nx+=(R()-.5)*dt*.6+b.nx*k;b.nz+=(R()-.5)*dt*.6+b.nz*k;const d=Math.hypot(b.nx,b.nz);if(d>.96){b.nx*=.96/d;b.nz*=.96/d}b.ny=Math.min(1,Math.max(0,b.ny+(R()-.5)*dt*.4));b.x=b.nx*1.6*wG*.95;b.z=b.nz*wG*.95;b.y=gb+.05+b.ny*Math.max(.05,hY-.1);b.rx+=b.wx*dt*.3;b.ry+=b.wy*dt*.3;b.rz+=b.wz*dt*.3}
+   else if(b.st==3){b.u+=dt*.38;const ch=CH[b.c],pts=[b.n0,...ch.P],s=Math.min(.999,b.u)*(pts.length-1),i=Math.floor(s),t=s-i,A=pts[i],Bp=pts[i+1],n={x:lerp(A.x,Bp.x,t),y:lerp(A.y,Bp.y,t),z:lerp(A.z,Bp.z,t)},p=nl(n,wG,hY,gb);b.x=p.x;b.y=p.y;b.z=p.z;b.rx+=b.wx*dt*.5;b.ry+=b.wy*dt*.5;if(b.u>=1){b.st=0;b.fr=0;const e=ch.P[3],m=Math.hypot(e.x,e.z)||1;b.vx=(ch.top?0:e.x/m)*.6+(R()-.5)*.2;b.vz=(ch.top?0:e.z/m)*.6+(R()-.5)*.2;b.vy=ch.top?.7:.25;if(R()<.5){const o=FR[fi++%NF];o.x=b.x;o.y=b.y;o.z=b.z;o.vx=b.vx*.2;o.vy=.1+R()*.2;o.vz=b.vz*.2;o.s=.1+R()*.12;o.l=1}}}
+   else if(b.st==0){
+    b.fr+=dt;b.vx+=(R()-.5)*3.2*dt+.08*Math.sin(T*.4+b.y)*dt;b.vy+=(R()-.5)*3.2*dt;b.vz+=(R()-.5)*3.2*dt;
+    const dr=1-.9*dt;b.vx*=dr;b.vy*=dr;b.vz*=dr;
+    b.x+=b.vx*dt;b.y+=b.vy*dt;b.z+=b.vz*dt;
+    b.rx+=b.wx*dt;b.ry+=b.wy*dt;b.rz+=b.wz*dt;
+    if(Math.abs(b.x)>9)b.vx*=-1;if(Math.abs(b.z)>3.2)b.vz*=-1;if(b.y>3.4)b.vy=-Math.abs(b.vy);
+    const wy=wallLy(b.x,b.z)+.05;
+    if(b.y<=wy){b.y=wy;if(b.fr>2+R()*3){b.st=1;b.ry=R()*6.28;b.rx=b.rz=0}else b.vy=Math.abs(b.vy)+.1}
+   }else{b.ry+=Math.sin(T*3+b.x*7)*.004;b.y=wallLy(b.x,b.z)+.05}
+  }
+  for(let i=0;i<MN;i++){const k=i*3;mp[k]+=(.15*Math.sin(T*.3+mp[k+1])+(R()-.5)*.1)*dt;mp[k+1]+=(R()-.5)*.2*dt;mp[k+2]+=(R()-.5)*.2*dt}
+  mg.attributes.position.needsUpdate=true;
+ }
+ // draw instanced
+ for(let i=0;i<NW;i++){const o=W[i];if(o.l>0){du.position.set(o.x,o.y,o.z);du.scale.setScalar(o.s*Math.min(1,o.l*1.5))}else du.scale.setScalar(1e-4);du.rotation.set(0,0,0);du.updateMatrix();wI.setMatrixAt(i,du.matrix)}wI.instanceMatrix.needsUpdate=true;
+ for(let i=0;i<NF;i++){const o=FR[i];if(o.l>0){du.position.set(o.x,o.y,o.z);du.scale.setScalar(o.s*o.l)}else du.scale.setScalar(1e-4);du.rotation.set(o.l*3,o.l*2,0);du.updateMatrix();fI.setMatrixAt(i,du.matrix)}fI.instanceMatrix.needsUpdate=true;
+ B.forEach((b,i)=>{du.position.set(b.x,b.y,b.z);du.scale.setScalar(b.st==2?1e-4:b.st==3?Math.min(1,b.u*4):1);du.rotation.set(b.rx,b.ry,b.rz);du.updateMatrix();bm.setMatrixAt(i,du.matrix)});bm.count=B.length;bm.instanceMatrix.needsUpdate=true;
+ // applicator
+ app.visible=rod.visible=head.visible=tipY<10.5;app.position.y=tipY;sol.opacity=fade;am.opacity=.28*fade;
+ const hd=T<4.5?wTop+.12:tipY+.39;head.position.y=hd;rod.position.y=hd+3;
+ // camera
+ const tg=V(0,0,-3.3),Rr=T<6?lerp(12,6.2,ease(T/6)):lerp(6.2,4.4,Math.min(1,(T-6)/25));
+ const th=.5+.18*Math.sin(T*.15)+uTh,ev=Math.min(1.2,Math.max(-.5,.25+.1*Math.sin(T*.11)+uPh));
+ cam.position.set(tg.x+Rr*Math.sin(th)*Math.cos(ev),tg.y+Rr*Math.sin(ev),tg.z+Rr*Math.cos(th)*Math.cos(ev));cam.lookAt(tg);
+ pl.position.copy(cam.position).add(V(0,.6,0));
+ rd.render(sc,cam);
+ lab(lw,V(1.6*wW,wc,0),T>=4.5&&remW>.05);
+ lab(ly,V(1.6*wC,yc,0),T>=4.5&&hyd<.6&&cf>.1);
+ lab(lg,V(1.6*wG,gb+hY*.5,0),gOn&&hyd>.4&&remL>.08);
+ lab(lm,V(-1.6*wG*1.15,.08,0),gOn&&hyd>.3,true);
+ const ab=B.find(b=>b.st==1);lab(ls,ab?V(ab.x,ab.y,ab.z):V(0,0,0),!!ab&&gOn);
+ let c;
+ if(T<2.5)c='Aplikatör vajina kanalına ilerliyor; içinde iki tabakalı oval tablet var.';
+ else if(T<4.5)c='Piston tableti vajina duvarındaki mukus tabakasına bırakıyor. Sarı tabaka mukozaya, beyaz tabaka lümene bakıyor.';
+ else if(T<6.2)c='Aplikatör geri çekiliyor; tablet mukus tabakasına temas ediyor.';
+ else if(h<1)c='Estriol (beyaz) tabakası hızla çözünüyor. Sarı matris vajinal sıvıyla nemlenip mukoadezif jele dönüşüyor; jelin içinde kanallar açılıyor ve jel mukusa tutunuyor.';
+ else if(h<2)c='Estriol salımı 2. saatte tamamlanıyor. Jel mukozaya yayılarak tutunuyor.';
+ else if(h<24)c='Estriol tamamen salındı. Lactobacillus jelin içindeki kanallardan ilerleyip yüzeydeki ağızlardan salınıyor; erozyonla kanallar genişliyor, kopan jel parçacıkları çözünüyor.';
+ else c='24. saat: Lactobacillus salımı yaklaşık %85; jel büyük ölçüde erozyona uğradı, bakteriler epitel yüzeyine yerleşti.';
+ L_('cap').textContent=c;
+ L_('tc').textContent='t = '+h.toFixed(h<1?2:1)+' saat';
+ L_('eV').textContent='Estriol: %'+Math.round(E);
+ L_('lV').textContent='Lactobacillus: %'+Math.round(L);
+ graph(h);
+ requestAnimationFrame(frame);
+}
+const G=L_('g'),g=G.getContext('2d');
+function graph(h){
+ const fg=getComputedStyle(document.documentElement).getPropertyValue('--fg')||'#333';
+ const l=50,r=20,t=20,b=40,W_=800,H=230,X=v=>l+v/24*(W_-l-r),Y=v=>t+(1-v/100)*(H-t-b);
+ g.clearRect(0,0,W_,H);g.font='13px system-ui,sans-serif';g.fillStyle=fg;g.strokeStyle='rgba(128,128,128,.3)';g.lineWidth=1;g.textBaseline='middle';
+ for(let v=0;v<=100;v+=25){g.beginPath();g.moveTo(l,Y(v));g.lineTo(W_-r,Y(v));g.stroke();g.textAlign='right';g.fillText(v,l-6,Y(v))}
+ g.textAlign='center';for(let k=0;k<=24;k+=4)g.fillText(k,X(k),H-b+14);
+ g.fillText('Zaman (saat)',W_/2,H-8);g.save();g.translate(14,H/2);g.rotate(-Math.PI/2);g.fillText('% Salım',0,0);g.restore();
+ [[EV,'#8b5cf6'],[LV,'#e0a800']].forEach(([a,col])=>{g.strokeStyle=col;g.lineWidth=2.5;g.beginPath();for(let s=0;s<=h+1e-9;s+=.05){const px=X(s),py=Y(f(a,s));s?g.lineTo(px,py):g.moveTo(px,py)}g.stroke();g.fillStyle=col;g.beginPath();g.arc(X(h),Y(f(a,h)),5,0,7);g.fill()});
+}
+L_('pp').onclick=e=>{play=!play;e.target.textContent=play?'Duraklat':'Devam'};
+L_('rp').onclick=()=>{reset();play=true;L_('pp').textContent='Duraklat'};
+L_('sp').onchange=e=>sp=+e.target.value;
+requestAnimationFrame(frame);
+</script></body></html>
